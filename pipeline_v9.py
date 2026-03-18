@@ -225,8 +225,8 @@ INSTAGRAM_PAIRS = ["V8", "V9", "V10", "V11", "V12", "V13"]
 #  CONFIG
 # =============================================================================
 
-FRAMES_PER_VIDEO = 20
-CANDIDATE_POOL   = 150
+FRAMES_PER_VIDEO = 12
+CANDIDATE_POOL   = 90
 BATCH_SIZE       = 8         # MTCNN detection batch
 SSAT_BATCH_SIZE  = 4         # max frames per SSAT forward pass (VRAM/RAM budget)
 
@@ -650,10 +650,11 @@ def process_video(video_path:            str,
     # ── 3. SSAT: batched makeup removal (only for Instagram pairs) ────────
     just_bgr = [c[2] for c in aligned_crops]
 
-    if ssat_model_instance is not None and vtype in ("makeup", "nomakeup"):
+    if ssat_model_instance is not None:
+        # ALL videos (single, makeup, nomakeup) pass through SSAT.
         # Choose the style reference:
         #   makeup  -> partner's no-makeup reference (passed in by caller)
-        #   nomakeup -> this video's own first aligned crop
+        #   nomakeup / single -> this video's own first aligned crop
         ref_bgr = ref_nomakeup_bgr if vtype == "makeup" else first_ref_256
 
         if ref_bgr is None:
@@ -669,7 +670,6 @@ def process_video(video_path:            str,
                     ssat_dir, f"rank{rank:02d}_frame{fi:06d}_ssat.png")
                 cv2.imwrite(ssat_path, proc)
     else:
-        # Single clips (V1–V7): skip SSAT, use raw aligned crops
         processed_crops = just_bgr
 
     # ── 4. Resize to 112×112 ─────────────────────────────────────────────
@@ -873,7 +873,7 @@ def main():
             detector            = detector,
             adaface_model       = adaface_model,
             out_dir             = OUTPUT_DIR,
-            ssat_model_instance = None,   # skip SSAT for single clips
+            ssat_model_instance = ssat_gan,   # ALL videos pass through SSAT
         )
         embeddings[key] = {"vector": vec, "label": entry["label"]}
 
