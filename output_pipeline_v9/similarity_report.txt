@@ -1,0 +1,8 @@
+Pipeline : MTCNN -> SSAT -> AdaFace IR-18
+SSAT     : /home/victor/Documents/Desktop/bch--cosine/SSAT/weights/00999.pth
+AdaFace  : /home/victor/Documents/Desktop/Adaface/adaface-onnx/weights/adaface_ir_18.onnx
+Threshold: 0.75
+
+============================================================
+  COSINE SIMILARITY ANALYSIS
+============================================================

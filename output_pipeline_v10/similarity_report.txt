@@ -1,0 +1,1207 @@
+Pipeline  : MTCNN -> SSAT -> AdaFace IR-18
+SSAT      : /home/victor/Documents/Desktop/bch--cosine/SSAT/weights/00999.pth
+AdaFace   : /home/victor/Documents/Desktop/Adaface/adaface-onnx/weights/adaface_ir_18.onnx
+Threshold : 0.75
+Videos    : 19 clips  (7 single  + 6 Instagram pairs)
+
+======================================================================
+  COSINE SIMILARITY ANALYSIS
+======================================================================
+
+Comparison : V8 makeup vs V8 no-makeup  [SAME PERSON]
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.878296
+Verdict    : SAME person
+======================================================================
+
+Comparison : V9 makeup vs V9 no-makeup  [SAME PERSON]
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.939947
+Verdict    : SAME person
+======================================================================
+
+Comparison : V10 makeup vs V10 no-makeup  [SAME PERSON]
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.887498
+Verdict    : SAME person
+======================================================================
+
+Comparison : V11 makeup vs V11 no-makeup  [SAME PERSON]
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.859313
+Verdict    : SAME person
+======================================================================
+
+Comparison : V12 makeup vs V12 no-makeup  [SAME PERSON]
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.771766
+Verdict    : SAME person
+======================================================================
+
+Comparison : V13 makeup vs V13 no-makeup  [SAME PERSON]
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.900906
+Verdict    : SAME person
+======================================================================
+
+Comparison : V8 makeup vs V9 makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : 0.164758
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 no-makeup vs V9 no-makeup
+Video A    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.117541
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V9 no-makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.128829
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V8 no-makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.155880
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V10 makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : 0.045532
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 no-makeup vs V10 no-makeup
+Video A    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.042302
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V10 no-makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.012311
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V8 no-makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.004878
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V11 makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.108185
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 no-makeup vs V11 no-makeup
+Video A    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.074610
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V11 no-makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.107508
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V8 no-makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.082174
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V12 makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.023495
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 no-makeup vs V12 no-makeup
+Video A    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : -0.009041
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V12 no-makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.011632
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V8 no-makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.019831
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V13 makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.037716
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 no-makeup vs V13 no-makeup
+Video A    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.017019
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V8 makeup vs V13 no-makeup
+Video A    : V8 (Instagram makeup)  [V8_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.012580
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V13 makeup vs V8 no-makeup
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.008173
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V10 makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : 0.151445
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 no-makeup vs V10 no-makeup
+Video A    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.205202
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V10 no-makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.184858
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V9 no-makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.126258
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V11 makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.053837
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 no-makeup vs V11 no-makeup
+Video A    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.027197
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V11 no-makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.031557
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V9 no-makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.024526
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V12 makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.071945
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 no-makeup vs V12 no-makeup
+Video A    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.093158
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V12 no-makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.127294
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V9 no-makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.005620
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V13 makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.000658
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 no-makeup vs V13 no-makeup
+Video A    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.009597
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V9 makeup vs V13 no-makeup
+Video A    : V9 (Instagram makeup)  [V9_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.002262
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V13 makeup vs V9 no-makeup
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : -0.029981
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V11 makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : -0.022303
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 no-makeup vs V11 no-makeup
+Video A    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : -0.029746
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V11 no-makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : -0.064360
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V10 no-makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.011781
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V12 makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.183890
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 no-makeup vs V12 no-makeup
+Video A    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.094861
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V12 no-makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.040193
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V10 no-makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.178283
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V13 makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.031264
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 no-makeup vs V13 no-makeup
+Video A    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.010412
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V10 makeup vs V13 no-makeup
+Video A    : V10 (Instagram makeup)  [V10_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.024031
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V13 makeup vs V10 no-makeup
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.005932
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V12 makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.086599
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 no-makeup vs V12 no-makeup
+Video A    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.097325
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V12 no-makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.071592
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V11 no-makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.084165
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V13 makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.111900
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 no-makeup vs V13 no-makeup
+Video A    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.077836
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V11 makeup vs V13 no-makeup
+Video A    : V11 (Instagram makeup)  [V11_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.085957
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V13 makeup vs V11 no-makeup
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.094044
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V13 makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.133302
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 no-makeup vs V13 no-makeup
+Video A    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.002557
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V12 makeup vs V13 no-makeup
+Video A    : V12 (Instagram makeup)  [V12_Makeup]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.054138
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V13 makeup vs V12 no-makeup
+Video A    : V13 (Instagram makeup)  [V13_Makeup]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.015347
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V2
+Video A    : V1 (Android beard)  [V1]
+Video B    : V2 (Android no-beard)  [V2]
+Score      : 0.759499
+Verdict    : SAME person
+======================================================================
+
+Comparison : V1 vs V3
+Video A    : V1 (Android beard)  [V1]
+Video B    : V3 (iOS beard)  [V3]
+Score      : 0.952267
+Verdict    : SAME person
+======================================================================
+
+Comparison : V1 vs V4
+Video A    : V1 (Android beard)  [V1]
+Video B    : V4 (iOS no-beard)  [V4]
+Score      : 0.759641
+Verdict    : SAME person
+======================================================================
+
+Comparison : V1 vs V5
+Video A    : V1 (Android beard)  [V1]
+Video B    : V5 (Android extra)  [V5]
+Score      : 0.049956
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V6
+Video A    : V1 (Android beard)  [V1]
+Video B    : V6 (Sha)  [V6]
+Score      : 0.214298
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V7
+Video A    : V1 (Android beard)  [V1]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.103663
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V3
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V3 (iOS beard)  [V3]
+Score      : 0.774623
+Verdict    : SAME person
+======================================================================
+
+Comparison : V2 vs V4
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V4 (iOS no-beard)  [V4]
+Score      : 0.853225
+Verdict    : SAME person
+======================================================================
+
+Comparison : V2 vs V5
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V5 (Android extra)  [V5]
+Score      : 0.093742
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V6
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V6 (Sha)  [V6]
+Score      : 0.275710
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V7
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.099915
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V4
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V4 (iOS no-beard)  [V4]
+Score      : 0.786198
+Verdict    : SAME person
+======================================================================
+
+Comparison : V3 vs V5
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V5 (Android extra)  [V5]
+Score      : 0.044257
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V6
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V6 (Sha)  [V6]
+Score      : 0.205568
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V7
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.095560
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V5
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V5 (Android extra)  [V5]
+Score      : 0.075271
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V6
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V6 (Sha)  [V6]
+Score      : 0.244483
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V7
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.059353
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V6
+Video A    : V5 (Android extra)  [V5]
+Video B    : V6 (Sha)  [V6]
+Score      : 0.169265
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V7
+Video A    : V5 (Android extra)  [V5]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.115307
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V7
+Video A    : V6 (Sha)  [V6]
+Video B    : V7 (Rusl)  [V7]
+Score      : 0.132123
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V8_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.097245
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V8_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : -0.106623
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V9_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : -0.081753
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V9_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : -0.084551
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V10_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : -0.009632
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V10_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.009319
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V11_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.135628
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V11_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.112201
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V12_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.036296
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V12_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.001123
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V13_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : -0.007509
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V1 vs V13_No_Makeup
+Video A    : V1 (Android beard)  [V1]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.035317
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V8_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.133027
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V8_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : -0.138152
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V9_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : -0.012457
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V9_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : -0.007150
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V10_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : -0.035067
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V10_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.051258
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V11_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.096247
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V11_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.053865
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V12_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : -0.047092
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V12_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : -0.071311
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V13_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.043579
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V2 vs V13_No_Makeup
+Video A    : V2 (Android no-beard)  [V2]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.061710
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V8_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.101700
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V8_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : -0.105119
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V9_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : -0.038752
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V9_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : -0.040289
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V10_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : 0.015548
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V10_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.013784
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V11_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.128266
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V11_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.098306
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V12_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.023254
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V12_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : -0.021162
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V13_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : -0.023864
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V3 vs V13_No_Makeup
+Video A    : V3 (iOS beard)  [V3]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.052227
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V8_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.133287
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V8_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : -0.138465
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V9_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : -0.014467
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V9_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.001060
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V10_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : -0.045688
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V10_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.038467
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V11_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.063728
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V11_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.026298
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V12_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.011763
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V12_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.003981
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V13_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : -0.033565
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V4 vs V13_No_Makeup
+Video A    : V4 (iOS no-beard)  [V4]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.016109
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V8_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.013690
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V8_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.017839
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V9_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : 0.030777
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V9_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.067904
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V10_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : 0.064240
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V10_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.080882
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V11_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.040943
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V11_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.070923
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V12_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.047065
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V12_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : 0.098045
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V13_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.036854
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V5 vs V13_No_Makeup
+Video A    : V5 (Android extra)  [V5]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.040765
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V8_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : -0.041795
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V8_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : -0.050062
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V9_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : 0.007751
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V9_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : 0.027740
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V10_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : -0.066209
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V10_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : -0.047994
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V11_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.085520
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V11_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.108288
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V12_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : -0.041062
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V12_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : -0.059159
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V13_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : 0.025968
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V6 vs V13_No_Makeup
+Video A    : V6 (Sha)  [V6]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : 0.007969
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V8_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V8 (Instagram makeup)  [V8_Makeup]
+Score      : 0.089175
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V8_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V8 (Instagram no-makeup)  [V8_No_Makeup]
+Score      : 0.095111
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V9_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V9 (Instagram makeup)  [V9_Makeup]
+Score      : -0.050845
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V9_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V9 (Instagram no-makeup)  [V9_No_Makeup]
+Score      : -0.059062
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V10_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V10 (Instagram makeup)  [V10_Makeup]
+Score      : 0.116266
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V10_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V10 (Instagram no-makeup)  [V10_No_Makeup]
+Score      : 0.158003
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V11_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V11 (Instagram makeup)  [V11_Makeup]
+Score      : 0.138491
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V11_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V11 (Instagram no-makeup)  [V11_No_Makeup]
+Score      : 0.157479
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V12_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V12 (Instagram makeup)  [V12_Makeup]
+Score      : 0.029528
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V12_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V12 (Instagram no-makeup)  [V12_No_Makeup]
+Score      : -0.009298
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V13_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V13 (Instagram makeup)  [V13_Makeup]
+Score      : -0.020201
+Verdict    : DIFFERENT person
+======================================================================
+
+Comparison : V7 vs V13_No_Makeup
+Video A    : V7 (Rusl)  [V7]
+Video B    : V13 (Instagram no-makeup)  [V13_No_Makeup]
+Score      : -0.007945
+Verdict    : DIFFERENT person
+======================================================================
+
