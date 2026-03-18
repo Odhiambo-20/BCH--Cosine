@@ -1,251 +1,234 @@
 """
-V10 Full-Dataset Identity Verification Pipeline
-================================================
+V10 Full-Dataset Identity Verification Pipeline  — OPTIMISED
+=============================================================
+
+Key changes vs V10 (subprocess version):
+  1. SSAT loaded ONCE in-process  — no subprocess launch per frame.
+     240 subprocess launches × ~2-4 min each = the 16-hour budget.
+     Loading the GAN from disk takes ~30 s once; in-memory forward
+     passes take milliseconds.
+
+  2. SSAT batched per video  — all aligned crops for a clip are
+     stacked into a single tensor and forwarded together, cutting
+     per-frame overhead (Python loop, CUDA sync, etc.).
+
+  3. AdaFace batched  — all 20 crops go through ONNX in one call
+     instead of 20 serial calls.
+
+  4. SSAT circular-import fix (kept, but restructured):
+     SSAT/model.py imports networks; SSAT/networks.py imports model.
+     We sys.path.insert + change cwd to SSAT/ at startup, exactly as
+     the worker script did, so the imports resolve the same way —
+     but now they happen once in the main process, not 240 times in
+     child processes.
 
 Covers all 13 video sources:
-  V1  Android .mp4                       (Victor beard)
-  V2  Android no beard version 2.mp4     (Victor no-beard)
-  V3  IOS.mov                            (Victor beard, iOS)
-  V4  IOS M-No Beard .mov                (Victor no-beard, iOS)
-  V5  Android video 5.mp4                (Victor extra)
-  V6  IOS -Sha V6 .MOV                   (Sha)
-  V7  IOS - Rusl V7.mov                  (Rusl)
-  V8  V8 instagram Make up / No make up
-  V9  V9 Instagram Make up / No make up
-  V10 V10 Instagram Make up / No make up
-  V11 V11 instagram Make up / No make up
-  V12 V12 instagram Make up / No make up
-  V13 V13 instagram Make up / No make up
+  V1–V5  : single-clip (Victor beard / no-beard variants)
+  V6–V7  : single-clip different identities (Sha, Rusl)
+  V8–V13 : Instagram makeup / no-makeup pairs
 
-Pipeline per frame:
-  MTCNN (detection + landmarks) -> Alignment 256x256
-    -> SSAT via subprocess (makeup removal / normalisation)
-    -> Resize 112x112
-    -> AdaFace IR-18 ONNX -> 512-d embedding
-    -> L2 normalisation -> unit vector
-    -> Cosine similarity analysis across ALL requested pairs
-
-WHY SUBPROCESS FOR SSAT:
-  SSAT has a genuine circular import between its own files:
-      SSAT/model.py    -> import networks
-      SSAT/networks.py -> from model import MakeupGAN   (circular!)
-  Solution: run SSAT in its own dedicated Python process (ssat_worker.py)
-  that starts from inside SSAT/, where the circular import does not exist.
-
-Directory layout expected:
+Directory layout expected (unchanged):
   BCH/
-  +-  pipeline_v10.py          <-- THIS FILE  (run from BCH/)
-  +-  ssat_worker.py           <-- worker script  (auto-generated on first run)
-  +-  Video_Dataset/
-  |   +-  Android .mp4
-  |   +-  Android no beard version 2.mp4
-  |   +-  IOS.mov
-  |   +-  IOS M-No Beard .mov
-  |   +-  Android video 5.mp4
-  |   +-  IOS -Sha V6 .MOV
-  |   +-  IOS - Rusl V7.mov
-  |   +-  V8 instagram Make up.mp4
-  |   +-  V8 instagram No make up.mp4
-  |   +-  V9 Instagram Make up.mp4
-  |   +-  V9 Instagram No make up.mp4
-  |   +-  V10 Instagram Make up.mp4
-  |   +-  V10 Instagram No make up.mp4
-  |   +-  V11 instagram Make up.mp4
-  |   +-  V11 instagram No make up.mp4
-  |   +-  V12 instagram Make up.mp4
-  |   +-  V12 instagram No make up.mp4
-  |   +-  V13 instagram Make up.mp4
-  |   +-  V13 instagram No make up.mp4
+  +-  pipeline_v10_fast.py     <-- THIS FILE  (run from BCH/)
+  +-  Video_Dataset/  ...
   +-  SSAT/
-  |   +-  model.py
-  |   +-  networks.py
-  |   +-  options.py
-  |   +-  saver.py
-  |   +-  dataset_makeup.py
-  |   +-  weights/
-  |       +-  00999.pth
-  +-  adaface-onnx/
-      +-  weights/
-          +-  adaface_ir_18.onnx
+  |   +-  model.py, networks.py, options.py, saver.py, dataset_makeup.py
+  |   +-  weights/00999.pth
+  +-  adaface-onnx/weights/adaface_ir_18.onnx
 
 Run from BCH/:
-    python3 pipeline_v10.py
+    python3 pipeline_v10_fast.py
 """
 
-import os
-import sys
+# =============================================================================
+#  CIRCULAR-IMPORT FIX — must happen before any SSAT import
+#
+#  SSAT uses bare imports ("import networks", "import model").  These only
+#  resolve if SSAT/ is on sys.path AND is the working directory.  We do
+#  this once here, in the main process, so the imports work for the life
+#  of the program without any subprocess.
+# =============================================================================
+
+import os, sys
+
+_BCH_DIR  = os.path.abspath(os.path.dirname(__file__))
+_SSAT_DIR = os.path.join(_BCH_DIR, "SSAT")
+
+# Put SSAT/ first on sys.path so "import networks" / "import model" resolve.
+if _SSAT_DIR not in sys.path:
+    sys.path.insert(0, _SSAT_DIR)
+
+# Change working directory to SSAT/ for the duration of the run.
+# SSAT's MakeupOptions.parse() (argparse) and some internal file lookups
+# expect relative paths anchored to SSAT/.
+os.chdir(_SSAT_DIR)
+
+# ── Now safe to import SSAT modules ──────────────────────────────────────────
+import torch
+import torch.nn.functional as F
+import numpy as np
+
+# Monkeypatch init_net BEFORE MakeupGAN is instantiated so it runs on CPU
+# (SSAT upstream hardcodes CUDA; we want CPU compatibility).
+import networks as _ssat_networks
+import model   as _ssat_model
+
+def _init_net_cpu(net, gpu, init_type="normal", gain=0.02):
+    net.to(torch.device("cpu"))
+    _ssat_networks.init_weights(net, init_type, gain)
+    return net
+
+_ssat_networks.init_net = _init_net_cpu
+_ssat_model.init_net    = _init_net_cpu
+
+from options import MakeupOptions
+
+# ── Standard library / third-party ───────────────────────────────────────────
 import cv2
 import json
 import subprocess
-import numpy as np
-import torch
-import torch.nn.functional as F
 import onnxruntime as ort
 from skimage import transform as skimage_transform
 from facenet_pytorch import MTCNN
 from itertools import combinations
 
 # =============================================================================
-#  PATHS
+#  PATHS  (cwd is now SSAT/, so all relative paths must go through _BCH_DIR)
 # =============================================================================
-
-_BCH_DIR  = os.path.abspath(os.path.dirname(__file__))
-_SSAT_DIR = os.path.join(_BCH_DIR, "SSAT")
 
 SSAT_WEIGHTS  = os.path.join(_SSAT_DIR, "weights", "00999.pth")
 ADAFACE_ONNX  = "/home/victor/Documents/Desktop/Adaface/adaface-onnx/weights/adaface_ir_18.onnx"
 
-OUTPUT_DIR    = "output_pipeline_v10"
-WORKER_SCRIPT = os.path.join(_BCH_DIR, "ssat_worker.py")
+OUTPUT_DIR    = os.path.join(_BCH_DIR, "output_pipeline_v10_fast")
 
 # =============================================================================
 #  VIDEO CATALOGUE
-#
-#  Single videos (V1–V7) are treated as standalone sources.
-#  Paired videos (V8–V13) each have a makeup + no-makeup clip.
-#
-#  Each entry in VIDEO_CATALOGUE:
-#    key   : short identifier used in report labels and output directories
-#    type  : "single" | "makeup" | "nomakeup"
-#    path  : path relative to BCH/
-#    pair  : for makeup/nomakeup entries, the key of their partner (optional,
-#            used when routing SSAT reference frames)
 # =============================================================================
 
 VIDEO_CATALOGUE = {
-    # ── V1-V5: single-clip identities ─────────────────────────────────────
     "V1": {
         "type": "single",
-        "path": "Video_Dataset/Android .mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/Android .mp4"),
         "label": "V1 (Android beard)",
     },
     "V2": {
         "type": "single",
-        "path": "Video_Dataset/Android no beard version 2.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/Android no beard version 2.mp4"),
         "label": "V2 (Android no-beard)",
     },
     "V3": {
         "type": "single",
-        "path": "Video_Dataset/IOS.mov",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/IOS.mov"),
         "label": "V3 (iOS beard)",
     },
     "V4": {
         "type": "single",
-        "path": "Video_Dataset/IOS M-No Beard .mov",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/IOS M-No Beard .mov"),
         "label": "V4 (iOS no-beard)",
     },
     "V5": {
         "type": "single",
-        "path": "Video_Dataset/Android video 5.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/Android video 5.mp4"),
         "label": "V5 (Android extra)",
     },
-    # ── V6-V7: single-clip different identities ───────────────────────────
     "V6": {
         "type": "single",
-        "path": "Video_Dataset/IOS -Sha V6 .MOV",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/IOS -Sha V6 .MOV"),
         "label": "V6 (Sha)",
     },
     "V7": {
         "type": "single",
-        "path": "Video_Dataset/IOS - Rusl V7.mov",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/IOS - Rusl V7.mov"),
         "label": "V7 (Rusl)",
     },
-    # ── V8: Instagram makeup pair ─────────────────────────────────────────
     "V8_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V8 instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V8 instagram Make up.mp4"),
         "label": "V8 (Instagram makeup)",
         "nomakeup_partner": "V8_No_Makeup",
     },
     "V8_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V8 instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V8 instagram No make up.mp4"),
         "label": "V8 (Instagram no-makeup)",
     },
-    # ── V9 ────────────────────────────────────────────────────────────────
     "V9_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V9 Instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V9 Instagram Make up.mp4"),
         "label": "V9 (Instagram makeup)",
         "nomakeup_partner": "V9_No_Makeup",
     },
     "V9_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V9 Instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V9 Instagram No make up.mp4"),
         "label": "V9 (Instagram no-makeup)",
     },
-    # ── V10 ───────────────────────────────────────────────────────────────
     "V10_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V10 Instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V10 Instagram Make up.mp4"),
         "label": "V10 (Instagram makeup)",
         "nomakeup_partner": "V10_No_Makeup",
     },
     "V10_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V10 Instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V10 Instagram No make up.mp4"),
         "label": "V10 (Instagram no-makeup)",
     },
-    # ── V11 ───────────────────────────────────────────────────────────────
     "V11_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V11 instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V11 instagram Make up.mp4"),
         "label": "V11 (Instagram makeup)",
         "nomakeup_partner": "V11_No_Makeup",
     },
     "V11_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V11 instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V11 instagram No make up.mp4"),
         "label": "V11 (Instagram no-makeup)",
     },
-    # ── V12 ───────────────────────────────────────────────────────────────
     "V12_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V12 instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V12 instagram Make up.mp4"),
         "label": "V12 (Instagram makeup)",
         "nomakeup_partner": "V12_No_Makeup",
     },
     "V12_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V12 instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V12 instagram No make up.mp4"),
         "label": "V12 (Instagram no-makeup)",
     },
-    # ── V13 ───────────────────────────────────────────────────────────────
     "V13_Makeup": {
         "type": "makeup",
-        "path": "Video_Dataset/V13 instagram Make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V13 instagram Make up.mp4"),
         "label": "V13 (Instagram makeup)",
         "nomakeup_partner": "V13_No_Makeup",
     },
     "V13_No_Makeup": {
         "type": "nomakeup",
-        "path": "Video_Dataset/V13 instagram No make up.mp4",
+        "path": os.path.join(_BCH_DIR, "Video_Dataset/V13 instagram No make up.mp4"),
         "label": "V13 (Instagram no-makeup)",
     },
 }
 
-# Ordered list of all 19 keys (13 distinct video files + 6 no-makeup partners)
 ALL_KEYS = [
     "V1", "V2", "V3", "V4", "V5", "V6", "V7",
-    "V8_Makeup",    "V8_No_Makeup",
-    "V9_Makeup",    "V9_No_Makeup",
-    "V10_Makeup",   "V10_No_Makeup",
-    "V11_Makeup",   "V11_No_Makeup",
-    "V12_Makeup",   "V12_No_Makeup",
-    "V13_Makeup",   "V13_No_Makeup",
+    "V8_Makeup",  "V8_No_Makeup",
+    "V9_Makeup",  "V9_No_Makeup",
+    "V10_Makeup", "V10_No_Makeup",
+    "V11_Makeup", "V11_No_Makeup",
+    "V12_Makeup", "V12_No_Makeup",
+    "V13_Makeup", "V13_No_Makeup",
 ]
 
-# Instagram pair groups (for intra-pair + cross-pair comparisons)
 INSTAGRAM_PAIRS = ["V8", "V9", "V10", "V11", "V12", "V13"]
 
 # =============================================================================
 #  CONFIG
 # =============================================================================
 
-FRAME_SKIP       = 2
 FRAMES_PER_VIDEO = 20
 CANDIDATE_POOL   = 150
-BATCH_SIZE       = 8
+BATCH_SIZE       = 8         # MTCNN detection batch
+SSAT_BATCH_SIZE  = 4         # max frames per SSAT forward pass (VRAM/RAM budget)
 
 SSAT_SIZE    = 256
 ADAFACE_SIZE = 112
@@ -256,6 +239,7 @@ MTCNN_THRESHOLDS = [0.5, 0.6, 0.7]
 COSINE_THRESHOLD = 0.75
 
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+SSAT_DEVICE = torch.device("cpu")   # SSAT always on CPU (upstream CUDA assertion)
 
 # =============================================================================
 #  CANONICAL LANDMARKS
@@ -278,164 +262,113 @@ _DST_112 = np.array([
 ], dtype=np.float64)
 
 # =============================================================================
-#  DRAWING CONSTANTS
+#  SECTION 1 — LOAD SSAT ONCE
 # =============================================================================
 
-BOX_COLOUR      = (255,   0,   0)
-TEXT_COLOUR     = (255, 255, 255)
-LANDMARK_COLOUR = {0:(0,255,0), 1:(0,255,0), 2:(0,0,255), 3:(255,165,0), 4:(255,165,0)}
-LANDMARK_NAMES  = ["L-Eye", "R-Eye", "Nose", "M-L", "M-R"]
-LANDMARK_RADIUS = 5
-
-
-# =============================================================================
-#  SECTION 1 — SSAT WORKER SCRIPT
-# =============================================================================
-
-WORKER_CODE = '''\
-"""
-SSAT worker script — run as a subprocess from inside BCH/SSAT/.
-Called automatically by pipeline_v10.py. Do NOT run directly.
-"""
-import os, sys
-
-_makeup_path   = sys.argv[1]
-_nomakeup_path = sys.argv[2]
-_output_path   = sys.argv[3]
-_weights_path  = sys.argv[4]
-
-sys.argv = sys.argv[:1]
-
-sys.path.insert(0, os.getcwd())   # os.getcwd() == SSAT/
-
-import cv2
-import numpy as np
-import torch
-
-from options import MakeupOptions
-
-import networks as ssat_networks
-import model as ssat_model
-
-
-def build_parse_tensor(bgr_256):
-    ycrcb = cv2.cvtColor(bgr_256, cv2.COLOR_BGR2YCrCb)
-    mask  = (
-        (ycrcb[:,:,1] >= 133) & (ycrcb[:,:,1] <= 173) &
-        (ycrcb[:,:,2] >= 77)  & (ycrcb[:,:,2] <= 127) &
-        (ycrcb[:,:,0] >= 40)
-    ).astype(np.float32)
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7,7))
-    mask   = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
-    mask   = cv2.morphologyEx(mask, cv2.MORPH_OPEN,  kernel)
-    t = torch.from_numpy(mask).unsqueeze(0).unsqueeze(0).float()
-    return t.repeat(1, 18, 1, 1)
-
-
-def bgr_to_tensor(bgr):
-    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
-    t   = torch.from_numpy(rgb / 255.0 * 2.0 - 1.0)
-    return t.permute(2,0,1).unsqueeze(0)
-
-
-def tensor_to_bgr(t):
-    arr = t.squeeze(0).permute(1,2,0).detach().cpu().numpy()
-    arr = np.clip((arr + 1.0) / 2.0 * 255.0, 0, 255).astype(np.uint8)
-    return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
-
-
-def main():
-    makeup_bgr   = cv2.imread(_makeup_path)
-    nomakeup_bgr = cv2.imread(_nomakeup_path)
-    assert makeup_bgr   is not None, f"Cannot read: {_makeup_path}"
-    assert nomakeup_bgr is not None, f"Cannot read: {_nomakeup_path}"
-
+def load_ssat() -> _ssat_model.MakeupGAN:
+    """
+    Load MakeupGAN weights once into memory.
+    All subsequent SSAT calls reuse this instance — no subprocess, no reload.
+    """
+    print(f"\nLoading SSAT GAN (once) from {SSAT_WEIGHTS} ...")
     parser = MakeupOptions()
-    opts   = parser.parse()
+
+    # argparse reads sys.argv — clear it so MakeupOptions.parse() uses defaults
+    _saved_argv = sys.argv[:]
+    sys.argv    = sys.argv[:1]
+    opts        = parser.parse()
+    sys.argv    = _saved_argv
+
     opts.phase          = "test_pair"
     opts.dataroot       = "./examples/images"
     opts.result_dir     = "./inference_results/"
     opts.checkpoint_dir = "./weights"
-    opts.gpu            = -1
+    opts.gpu            = -1   # force CPU path
 
-    def _init_net_cpu(net, gpu, init_type="normal", gain=0.02):
-        net.to(torch.device("cpu"))
-        ssat_networks.init_weights(net, init_type, gain)
-        return net
+    model = _ssat_model.MakeupGAN(opts)
 
-    ssat_networks.init_net = _init_net_cpu
-    ssat_model.init_net = _init_net_cpu
-
-    model = ssat_model.MakeupGAN(opts)
-
-    ckpt = torch.load(_weights_path, map_location="cpu")
+    ckpt = torch.load(SSAT_WEIGHTS, map_location="cpu")
     model.enc_content.load_state_dict(ckpt["enc_c"])
     model.enc_makeup.load_state_dict(ckpt["enc_a"])
     model.enc_semantic.load_state_dict(ckpt["enc_s"])
     model.transformer.load_state_dict(ckpt["enc_trans"])
     model.gen.load_state_dict(ckpt["gen"])
     model.eval()
-    print(f"  [Worker] SSAT weights loaded  epoch={ckpt[\'ep\']}")
-
-    device = model.gpu
-    with torch.no_grad():
-        model.non_makeup       = bgr_to_tensor(makeup_bgr).to(device)
-        model.makeup           = bgr_to_tensor(nomakeup_bgr).to(device)
-        model.non_makeup_parse = build_parse_tensor(makeup_bgr).to(device)
-        model.makeup_parse     = build_parse_tensor(nomakeup_bgr).to(device)
-        model.transfer         = bgr_to_tensor(nomakeup_bgr).to(device)
-        model.removal          = bgr_to_tensor(makeup_bgr).to(device)
-        model.forward()
-        removed = model.z_removal
-
-    result = tensor_to_bgr(removed)
-    cv2.imwrite(_output_path, result)
-    print(f"  [Worker] Result saved -> {_output_path}")
-
-
-if __name__ == "__main__":
-    main()
-'''
-
-
-def write_worker_script():
-    with open(WORKER_SCRIPT, "w") as f:
-        f.write(WORKER_CODE)
-    print(f"  [Worker] Script written -> {WORKER_SCRIPT}")
+    print(f"  [SSAT] Loaded  epoch={ckpt['ep']}  device={SSAT_DEVICE}")
+    return model
 
 
 # =============================================================================
-#  SECTION 2 — CALL SSAT VIA SUBPROCESS
+#  SECTION 2 — SSAT HELPERS
 # =============================================================================
 
-def run_ssat_subprocess(makeup_path: str,
-                         nomakeup_path: str,
-                         output_path: str) -> bool:
-    cmd = [
-        sys.executable,
-        WORKER_SCRIPT,
-        makeup_path,
-        nomakeup_path,
-        output_path,
-        SSAT_WEIGHTS,
-    ]
-    result = subprocess.run(
-        cmd,
-        cwd=_SSAT_DIR,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        print(f"  [SSAT Worker] FAILED  returncode={result.returncode}")
-        for line in (result.stdout or "").strip().splitlines()[-40:]:
-            print("   ", line)
-        for line in (result.stderr or "").strip().splitlines()[-40:]:
-            print("   ", line)
-        return False
-    if not os.path.exists(output_path):
-        print(f"  [SSAT Worker] Output file missing: {output_path}")
-        return False
-    return True
+def _bgr_to_tensor(bgr: np.ndarray) -> torch.Tensor:
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
+    t   = torch.from_numpy(rgb / 255.0 * 2.0 - 1.0)
+    return t.permute(2, 0, 1)   # C×H×W
+
+
+def _build_parse(bgr: np.ndarray) -> torch.Tensor:
+    """Skin-mask broadcast to 18-channel parse tensor (SSAT semantic encoder)."""
+    ycrcb = cv2.cvtColor(bgr, cv2.COLOR_BGR2YCrCb)
+    mask  = (
+        (ycrcb[:, :, 1] >= 133) & (ycrcb[:, :, 1] <= 173) &
+        (ycrcb[:, :, 2] >= 77)  & (ycrcb[:, :, 2] <= 127) &
+        (ycrcb[:, :, 0] >= 40)
+    ).astype(np.float32)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    mask   = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    mask   = cv2.morphologyEx(mask, cv2.MORPH_OPEN,  kernel)
+    return torch.from_numpy(mask).unsqueeze(0).repeat(18, 1, 1)   # 18×H×W
+
+
+def _tensor_to_bgr(t: torch.Tensor) -> np.ndarray:
+    arr = t.permute(1, 2, 0).detach().cpu().numpy()
+    arr = np.clip((arr + 1.0) / 2.0 * 255.0, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(arr, cv2.COLOR_RGB2BGR)
+
+
+def run_ssat_batch(ssat_model: _ssat_model.MakeupGAN,
+                   makeup_crops: list,
+                   ref_nomakeup_bgr: np.ndarray) -> list:
+    """
+    Apply SSAT makeup removal to a list of aligned 256×256 BGR crops.
+
+    makeup_crops    : list of np.ndarray  (BGR 256×256)
+    ref_nomakeup_bgr: one np.ndarray      (BGR 256×256, the style reference)
+
+    Returns list of np.ndarray (BGR 256×256, makeup-removed).
+
+    Processing is done in sub-batches of SSAT_BATCH_SIZE to avoid OOM.
+    """
+    ref_t      = _bgr_to_tensor(ref_nomakeup_bgr)          # C×H×W
+    ref_parse  = _build_parse(ref_nomakeup_bgr)             # 18×H×W
+    results    = []
+
+    for start in range(0, len(makeup_crops), SSAT_BATCH_SIZE):
+        chunk = makeup_crops[start : start + SSAT_BATCH_SIZE]
+        N     = len(chunk)
+
+        # Build batched tensors   B×C×H×W / B×18×H×W
+        mk_batch    = torch.stack([_bgr_to_tensor(c)  for c in chunk]).to(SSAT_DEVICE)
+        mk_parse_b  = torch.stack([_build_parse(c)    for c in chunk]).to(SSAT_DEVICE)
+        ref_batch   = ref_t.unsqueeze(0).expand(N, -1, -1, -1).to(SSAT_DEVICE)
+        ref_parse_b = ref_parse.unsqueeze(0).expand(N, -1, -1, -1).to(SSAT_DEVICE)
+
+        with torch.no_grad():
+            ssat_model.non_makeup       = mk_batch
+            ssat_model.makeup           = ref_batch
+            ssat_model.non_makeup_parse = mk_parse_b
+            ssat_model.makeup_parse     = ref_parse_b
+            ssat_model.transfer         = ref_batch
+            ssat_model.removal          = mk_batch
+            ssat_model.forward()
+            removed_batch = ssat_model.z_removal   # B×C×H×W
+
+        for i in range(N):
+            results.append(_tensor_to_bgr(removed_batch[i]))
+
+    return results
 
 
 # =============================================================================
@@ -478,39 +411,7 @@ def laplacian_sharpness(crop: np.ndarray) -> float:
 
 
 # =============================================================================
-#  SECTION 4 — DRAWING
-# =============================================================================
-
-def draw_detections(frame, boxes, probs, landmarks, show_labels=False):
-    canvas = frame.copy()
-    if boxes is None:
-        return canvas
-    h_img, w_img = canvas.shape[:2]
-    for i, box in enumerate(boxes):
-        x1, y1, x2, y2 = [int(v) for v in box]
-        conf   = float(probs[i]) if probs is not None else 0.0
-        lmarks = landmarks[i]    if landmarks is not None else None
-        x1, y1 = max(x1, 0),         max(y1, 0)
-        x2, y2 = min(x2, w_img - 1), min(y2, h_img - 1)
-        cv2.rectangle(canvas, (x1, y1), (x2, y2), BOX_COLOUR, 2)
-        cv2.putText(canvas, f"{conf:.2f}", (x1, max(y1 - 6, 10)),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, TEXT_COLOUR, 1, cv2.LINE_AA)
-        if lmarks is not None:
-            for j, (lx, ly) in enumerate(lmarks):
-                lx, ly = int(lx), int(ly)
-                colour = LANDMARK_COLOUR.get(j, (0, 255, 255))
-                cv2.circle(canvas, (lx, ly), LANDMARK_RADIUS, colour, -1)
-                cv2.circle(canvas, (lx, ly), LANDMARK_RADIUS + 1, (0, 0, 0), 1)
-                if show_labels:
-                    name = LANDMARK_NAMES[j] if j < len(LANDMARK_NAMES) else str(j)
-                    cv2.putText(canvas, name, (lx + 7, ly + 4),
-                                cv2.FONT_HERSHEY_SIMPLEX, 0.38,
-                                (255, 255, 255), 1, cv2.LINE_AA)
-    return canvas
-
-
-# =============================================================================
-#  SECTION 5 — MTCNN: PICK SHARPEST FRAMES
+#  SECTION 4 — MTCNN: PICK SHARPEST FRAMES
 # =============================================================================
 
 def pick_sharp_frames(video_path: str, detector: MTCNN) -> list:
@@ -525,7 +426,7 @@ def pick_sharp_frames(video_path: str, detector: MTCNN) -> list:
     bgr_buf, rgb_buf, idx_buf = [], [], []
     candidates = []
 
-    def detect_and_score():
+    def _flush():
         if not rgb_buf:
             return
         boxes_list, probs_list, lm_list = detector.detect(rgb_buf, landmarks=True)
@@ -562,9 +463,9 @@ def pick_sharp_frames(video_path: str, detector: MTCNN) -> list:
         rgb_buf.append(cv2.cvtColor(upright, cv2.COLOR_BGR2RGB))
         idx_buf.append(idx)
         if len(bgr_buf) >= BATCH_SIZE:
-            detect_and_score()
+            _flush()
 
-    detect_and_score()
+    _flush()
     cap.release()
 
     if not candidates:
@@ -582,10 +483,12 @@ def pick_sharp_frames(video_path: str, detector: MTCNN) -> list:
 
 
 # =============================================================================
-#  SECTION 6 — FACE ALIGNMENT
+#  SECTION 5 — FACE ALIGNMENT
 # =============================================================================
 
-def align_face_256(bgr_frame, landmarks, best_idx):
+def align_face_256(bgr_frame: np.ndarray,
+                   landmarks:  np.ndarray,
+                   best_idx:   int) -> np.ndarray | None:
     src   = landmarks[best_idx].astype(np.float64)
     tform = skimage_transform.SimilarityTransform()
     if not tform.estimate(src, _DST_256):
@@ -596,19 +499,8 @@ def align_face_256(bgr_frame, landmarks, best_idx):
                           borderMode=cv2.BORDER_REFLECT)
 
 
-def align_face_112(bgr_frame, landmarks, best_idx):
-    src   = landmarks[best_idx].astype(np.float64)
-    tform = skimage_transform.SimilarityTransform()
-    if not tform.estimate(src, _DST_112):
-        return None
-    M = tform.params[:2]
-    return cv2.warpAffine(bgr_frame, M, (ADAFACE_SIZE, ADAFACE_SIZE),
-                          flags=cv2.INTER_LINEAR,
-                          borderMode=cv2.BORDER_REFLECT)
-
-
 # =============================================================================
-#  SECTION 7 — ADAFACE IR-18 ONNX
+#  SECTION 6 — ADAFACE IR-18 ONNX  (batched)
 # =============================================================================
 
 class AdaFaceONNX:
@@ -628,22 +520,36 @@ class AdaFaceONNX:
         print(f"  [AdaFace] Input : {inp.name} shape={inp.shape}")
         print(f"  [AdaFace] Output: {out.name} shape={out.shape}")
 
-    def preprocess(self, bgr: np.ndarray) -> np.ndarray:
+    def _preprocess_one(self, bgr: np.ndarray) -> np.ndarray:
         x = bgr.astype(np.float32)
         x = (x / 255.0 - 0.5) / 0.5
-        return x.transpose(2, 0, 1)[np.newaxis].astype(np.float32)
+        return x.transpose(2, 0, 1)   # C×H×W
+
+    def embed_batch(self, bgr_crops: list) -> np.ndarray:
+        """
+        bgr_crops : list of np.ndarray  (BGR 112×112)
+        Returns   : np.ndarray  shape (N, 512)  — one raw embedding per crop.
+        """
+        batch = np.stack([self._preprocess_one(c) for c in bgr_crops]
+                         ).astype(np.float32)    # N×C×H×W
+        out   = self.session.run(None, {self.input_name: batch})
+        return out[0].astype(np.float32)          # N×512
 
     def __call__(self, bgr_112: np.ndarray) -> np.ndarray:
-        out = self.session.run(None, {self.input_name: self.preprocess(bgr_112)})
-        return out[0].squeeze().astype(np.float32)
+        """Single-image convenience wrapper (kept for backward compat)."""
+        return self.embed_batch([bgr_112])[0]
 
 
 # =============================================================================
-#  SECTION 8 — EMBEDDING FUSION + SIMILARITY
+#  SECTION 7 — EMBEDDING FUSION + SIMILARITY
 # =============================================================================
 
-def fuse_embeddings(raw_embeddings: list) -> np.ndarray:
-    stacked  = torch.tensor(np.stack(raw_embeddings))
+def fuse_embeddings(raw_embeddings: np.ndarray) -> np.ndarray:
+    """
+    raw_embeddings : (N, 512) numpy array or list of 512-d vectors.
+    Returns a single L2-normalised master vector.
+    """
+    stacked  = torch.tensor(np.asarray(raw_embeddings))
     normed   = F.normalize(stacked, p=2, dim=1)
     averaged = normed.mean(dim=0)
     master   = F.normalize(averaged.unsqueeze(0), p=2, dim=1)
@@ -654,8 +560,8 @@ def cosine_similarity(v1: np.ndarray, v2: np.ndarray) -> float:
     return float(np.dot(v1, v2))
 
 
-def self_consistency(embeddings: list) -> float:
-    stacked = torch.tensor(np.stack(embeddings))
+def self_consistency(raw_embeddings: np.ndarray) -> float:
+    stacked = torch.tensor(np.asarray(raw_embeddings))
     normed  = F.normalize(stacked, p=2, dim=1)
     n = normed.shape[0]
     if n < 2:
@@ -666,34 +572,27 @@ def self_consistency(embeddings: list) -> float:
 
 
 # =============================================================================
-#  SECTION 9 — GENERIC VIDEO PROCESSOR
-#
-#  All 19 video clips (single + makeup + nomakeup) go through the same core
-#  logic.  The only difference is:
-#    - nomakeup / single clips: we also save the first good 256x256 crop as
-#      an SSAT reference frame (returned as ref_256_path).
-#    - makeup clips: caller must supply ref_nomakeup_256_path.
-#    - single clips (V1–V7): no SSAT reference is needed; we skip SSAT and
-#      embed the raw aligned 112x112 crop directly (SSAT was trained for
-#      cosmetic makeup, not facial hair differences).
+#  SECTION 8 — GENERIC VIDEO PROCESSOR  (single + makeup + nomakeup)
 # =============================================================================
 
-def process_video(video_path: str,
-                  key: str,
-                  entry: dict,
-                  detector: MTCNN,
-                  adaface_model: AdaFaceONNX,
-                  out_dir: str,
-                  ref_nomakeup_256_path: str = None,
-                  use_ssat: bool = True):
+def process_video(video_path:            str,
+                  key:                   str,
+                  entry:                 dict,
+                  detector:              MTCNN,
+                  adaface_model:         AdaFaceONNX,
+                  out_dir:               str,
+                  ssat_model_instance:   _ssat_model.MakeupGAN | None = None,
+                  ref_nomakeup_bgr:      np.ndarray | None = None):
     """
     Process one video clip.
 
     Returns
     -------
-    master_vec      : np.ndarray  512-d L2-normalised embedding
-    ref_256_path    : str | None  path to first good 256x256 crop
-                                  (non-None only for nomakeup/single clips)
+    master_vec       : np.ndarray  512-d L2-normalised master embedding
+    ref_nomakeup_bgr : np.ndarray | None
+                       First good 256×256 aligned crop — returned only for
+                       nomakeup / single clips so the caller can pass it as
+                       the SSAT style reference for the matching makeup clip.
     """
     vtype = entry["type"]
     label = entry["label"]
@@ -712,12 +611,14 @@ def process_video(video_path: str,
     for d in [crops_dir, ssat_dir, adaf_dir, ref_dir]:
         os.makedirs(d, exist_ok=True)
 
+    # ── 1. MTCNN: pick sharpest frames ───────────────────────────────────
     selected = pick_sharp_frames(video_path, detector)
     if not selected:
         raise RuntimeError(f"No usable frames in {video_path}")
 
-    raw_embeddings = []
-    ref_256_path   = None   # will be populated for nomakeup/single clips
+    # ── 2. Align all selected frames to 256×256 ───────────────────────────
+    aligned_crops   = []   # list of (rank, fi, bgr_256)
+    first_ref_256   = None
 
     for rank, item in enumerate(selected, start=1):
         fi        = item["frame_idx"]
@@ -728,107 +629,82 @@ def process_video(video_path: str,
         areas = [(b[2]-b[0])*(b[3]-b[1]) for b in boxes]
         best  = int(np.argmax(areas))
 
-        # ── Align to 256×256 ──────────────────────────────────────────────
         aligned_256 = align_face_256(bgr_frame, landmarks, best)
         if aligned_256 is None:
             print(f"  [SKIP] Alignment failed frame {fi}")
             continue
 
-        aligned_path = os.path.abspath(
-            os.path.join(crops_dir, f"rank{rank:02d}_frame{fi:06d}.png"))
+        aligned_path = os.path.join(crops_dir, f"rank{rank:02d}_frame{fi:06d}.png")
         cv2.imwrite(aligned_path, aligned_256)
+        aligned_crops.append((rank, fi, aligned_256))
 
-        # ── Save first good 256×256 as SSAT reference (nomakeup/single) ──
-        if ref_256_path is None and vtype in ("nomakeup", "single"):
-            ref_256_path = os.path.join(
-                ref_dir, f"ref_frame{fi:06d}_256.png")
-            cv2.imwrite(ref_256_path, aligned_256)
-            print(f"  [Ref] Saved 256x256 SSAT reference from frame {fi}")
+        if first_ref_256 is None and vtype in ("nomakeup", "single"):
+            first_ref_256 = aligned_256
+            ref_path = os.path.join(ref_dir, f"ref_frame{fi:06d}_256.png")
+            cv2.imwrite(ref_path, aligned_256)
+            print(f"  [Ref] 256×256 reference saved from frame {fi}")
 
-        # ── SSAT ──────────────────────────────────────────────────────────
-        if use_ssat and vtype in ("makeup", "nomakeup"):
-            # For makeup clips we need the no-makeup partner reference.
-            # For nomakeup clips we use the clip's own reference.
-            if vtype == "makeup":
-                ref_path = ref_nomakeup_256_path
-            else:
-                ref_path = ref_256_path   # may still be None on frame 1
+    if not aligned_crops:
+        raise RuntimeError(f"No aligned crops produced for {video_path}")
 
-            if ref_path is None:
-                print(f"  [WARN] No SSAT reference yet; using raw crop frame {fi}")
-                processed_256 = aligned_256
-            else:
-                ssat_path = os.path.abspath(
-                    os.path.join(ssat_dir,
-                                 f"rank{rank:02d}_frame{fi:06d}_ssat.png"))
-                print(f"  [SSAT] {vtype} rank={rank:02d} frame={fi} ...",
-                      flush=True)
-                success = run_ssat_subprocess(
-                    makeup_path   = aligned_path,
-                    nomakeup_path = os.path.abspath(ref_path),
-                    output_path   = ssat_path,
-                )
-                processed_256 = cv2.imread(ssat_path) if success else aligned_256
-                if not success:
-                    print(f"  [SSAT] Fallback: raw aligned crop for frame {fi}")
+    # ── 3. SSAT: batched makeup removal (only for Instagram pairs) ────────
+    just_bgr = [c[2] for c in aligned_crops]
+
+    if ssat_model_instance is not None and vtype in ("makeup", "nomakeup"):
+        # Choose the style reference:
+        #   makeup  -> partner's no-makeup reference (passed in by caller)
+        #   nomakeup -> this video's own first aligned crop
+        ref_bgr = ref_nomakeup_bgr if vtype == "makeup" else first_ref_256
+
+        if ref_bgr is None:
+            print("  [WARN] No SSAT reference available; using raw crops")
+            processed_crops = just_bgr
         else:
-            # Single clips (V1–V7) or SSAT disabled: embed raw aligned crop
-            processed_256 = aligned_256
+            print(f"  [SSAT] Running batched removal on {len(just_bgr)} crops ...",
+                  flush=True)
+            processed_crops = run_ssat_batch(ssat_model_instance, just_bgr, ref_bgr)
+            # Save SSAT outputs for inspection
+            for (rank, fi, _), proc in zip(aligned_crops, processed_crops):
+                ssat_path = os.path.join(
+                    ssat_dir, f"rank{rank:02d}_frame{fi:06d}_ssat.png")
+                cv2.imwrite(ssat_path, proc)
+    else:
+        # Single clips (V1–V7): skip SSAT, use raw aligned crops
+        processed_crops = just_bgr
 
-        # ── Resize 256×256 -> 112×112 ─────────────────────────────────────
-        crop_112 = cv2.resize(processed_256, (ADAFACE_SIZE, ADAFACE_SIZE),
-                              interpolation=cv2.INTER_LINEAR)
+    # ── 4. Resize to 112×112 ─────────────────────────────────────────────
+    crops_112 = []
+    for (rank, fi, _), proc in zip(aligned_crops, processed_crops):
+        c112 = cv2.resize(proc, (ADAFACE_SIZE, ADAFACE_SIZE),
+                          interpolation=cv2.INTER_LINEAR)
         cv2.imwrite(
-            os.path.join(adaf_dir,
-                         f"rank{rank:02d}_frame{fi:06d}_112.png"),
-            crop_112)
+            os.path.join(adaf_dir, f"rank{rank:02d}_frame{fi:06d}_112.png"),
+            c112)
+        crops_112.append(c112)
 
-        # ── AdaFace embedding ─────────────────────────────────────────────
-        raw_embeddings.append(adaface_model(crop_112))
+    # ── 5. AdaFace: embed entire batch in one ONNX call ───────────────────
+    raw_emb = adaface_model.embed_batch(crops_112)   # shape (N, 512)
+    master  = fuse_embeddings(raw_emb)
+    consist = self_consistency(raw_emb)
+    norm    = float(np.linalg.norm(master))
 
-    if not raw_embeddings:
-        raise RuntimeError(f"No embeddings produced for {video_path}")
-
-    master      = fuse_embeddings(raw_embeddings)
-    consistency = self_consistency(raw_embeddings)
-    norm        = float(np.linalg.norm(master))
-
-    print(f"\n  [AdaFace] Embedded     : {len(raw_embeddings)}/{len(selected)}")
-    print(f"  [AdaFace] L2 norm      : {norm:.6f}  "
+    print(f"\n  [AdaFace] Embedded    : {len(raw_emb)}/{len(selected)}")
+    print(f"  [AdaFace] L2 norm     : {norm:.6f}  "
           f"({'OK' if abs(norm - 1.0) < 1e-4 else 'WARNING'})")
-    print(f"  [AdaFace] Consistency  : {consistency:.4f}")
+    print(f"  [AdaFace] Consistency : {consist:.4f}")
 
     np.save(os.path.join(out_dir, key, "master_vector.npy"), master)
-    return master, ref_256_path
+    return master, first_ref_256
 
 
 # =============================================================================
-#  SECTION 10 — BUILD ALL COMPARISON PAIRS
-#
-#  Requested comparisons:
-#
-#  A) For each Instagram pair Vx (x in 8..13):
-#       Vx makeup  vs  Vx no-makeup          (same-person, makeup-difference)
-#
-#  B) For every combination of two Instagram pairs Vx, Vy (x != y):
-#       Vx makeup     vs  Vy makeup
-#       Vx no-makeup  vs  Vy no-makeup
-#       Vx makeup     vs  Vy no-makeup
-#       Vy makeup     vs  Vx no-makeup
-#
-#  C) Single-clip comparisons (V1–V7):
-#       All C(7,2) = 21 pairs
-#
-#  D) Cross-group: every single clip vs every Instagram clip (makeup + nomakeup)
+#  SECTION 9 — BUILD ALL COMPARISON PAIRS
 # =============================================================================
 
 def build_comparison_pairs(embeddings: dict) -> list:
-    """
-    Returns list of (title, key_a, label_a, key_b, label_b) tuples.
-    """
     pairs = []
 
-    # ── A: intra-pair same-person ─────────────────────────────────────────
+    # A: intra-pair same-person (Vx makeup vs Vx no-makeup)
     for v in INSTAGRAM_PAIRS:
         mk_key = f"{v}_Makeup"
         no_key = f"{v}_No_Makeup"
@@ -839,43 +715,33 @@ def build_comparison_pairs(embeddings: dict) -> list:
                 no_key, embeddings[no_key]["label"],
             ))
 
-    # ── B: cross-pair Instagram comparisons ──────────────────────────────
+    # B: all cross-pair Instagram combos
     for vx, vy in combinations(INSTAGRAM_PAIRS, 2):
-        mk_x = f"{vx}_Makeup";   no_x = f"{vx}_No_Makeup"
-        mk_y = f"{vy}_Makeup";   no_y = f"{vy}_No_Makeup"
+        mk_x = f"{vx}_Makeup";  no_x = f"{vx}_No_Makeup"
+        mk_y = f"{vy}_Makeup";  no_y = f"{vy}_No_Makeup"
         if all(k in embeddings for k in [mk_x, no_x, mk_y, no_y]):
-            pairs.append((
-                f"{vx} makeup vs {vy} makeup",
-                mk_x, embeddings[mk_x]["label"],
-                mk_y, embeddings[mk_y]["label"],
-            ))
-            pairs.append((
-                f"{vx} no-makeup vs {vy} no-makeup",
-                no_x, embeddings[no_x]["label"],
-                no_y, embeddings[no_y]["label"],
-            ))
-            pairs.append((
-                f"{vx} makeup vs {vy} no-makeup",
-                mk_x, embeddings[mk_x]["label"],
-                no_y, embeddings[no_y]["label"],
-            ))
-            pairs.append((
-                f"{vy} makeup vs {vx} no-makeup",
-                mk_y, embeddings[mk_y]["label"],
-                no_x, embeddings[no_x]["label"],
-            ))
+            pairs.append((f"{vx} makeup vs {vy} makeup",
+                          mk_x, embeddings[mk_x]["label"],
+                          mk_y, embeddings[mk_y]["label"]))
+            pairs.append((f"{vx} no-makeup vs {vy} no-makeup",
+                          no_x, embeddings[no_x]["label"],
+                          no_y, embeddings[no_y]["label"]))
+            pairs.append((f"{vx} makeup vs {vy} no-makeup",
+                          mk_x, embeddings[mk_x]["label"],
+                          no_y, embeddings[no_y]["label"]))
+            pairs.append((f"{vy} makeup vs {vx} no-makeup",
+                          mk_y, embeddings[mk_y]["label"],
+                          no_x, embeddings[no_x]["label"]))
 
-    # ── C: single-clip all-pairs ──────────────────────────────────────────
-    single_keys = [k for k in ["V1", "V2", "V3", "V4", "V5", "V6", "V7"]
+    # C: single-clip all-pairs (V1–V7)
+    single_keys = [k for k in ["V1","V2","V3","V4","V5","V6","V7"]
                    if k in embeddings]
     for ka, kb in combinations(single_keys, 2):
-        pairs.append((
-            f"{ka} vs {kb}",
-            ka, embeddings[ka]["label"],
-            kb, embeddings[kb]["label"],
-        ))
+        pairs.append((f"{ka} vs {kb}",
+                      ka, embeddings[ka]["label"],
+                      kb, embeddings[kb]["label"]))
 
-    # ── D: single vs Instagram ────────────────────────────────────────────
+    # D: single vs Instagram
     insta_keys = []
     for v in INSTAGRAM_PAIRS:
         for suffix in ("_Makeup", "_No_Makeup"):
@@ -885,33 +751,29 @@ def build_comparison_pairs(embeddings: dict) -> list:
 
     for sk in single_keys:
         for ik in insta_keys:
-            pairs.append((
-                f"{sk} vs {ik}",
-                sk, embeddings[sk]["label"],
-                ik, embeddings[ik]["label"],
-            ))
+            pairs.append((f"{sk} vs {ik}",
+                          sk, embeddings[sk]["label"],
+                          ik, embeddings[ik]["label"]))
 
     return pairs
 
 
 # =============================================================================
-#  SECTION 11 — SIMILARITY REPORT
+#  SECTION 10 — SIMILARITY REPORT
 # =============================================================================
 
-def write_similarity_report(pairs: list,
-                             embeddings: dict,
-                             out_dir: str):
-    sep          = "=" * 70
-    report_path  = os.path.join(out_dir, "similarity_report.txt")
+def write_similarity_report(pairs: list, embeddings: dict, out_dir: str):
+    sep         = "=" * 70
+    report_path = os.path.join(out_dir, "similarity_report.txt")
 
     header_lines = [
-        "Pipeline  : MTCNN -> SSAT -> AdaFace IR-18",
+        "Pipeline  : MTCNN -> SSAT (in-process, batched) -> AdaFace IR-18",
         f"SSAT      : {SSAT_WEIGHTS}",
         f"AdaFace   : {ADAFACE_ONNX}",
         f"Threshold : {COSINE_THRESHOLD}",
         f"Videos    : {len(ALL_KEYS)} clips  "
-                    f"({len([k for k in ALL_KEYS if VIDEO_CATALOGUE[k]['type']=='single'])} single  "
-                    f"+ {len(INSTAGRAM_PAIRS)} Instagram pairs)",
+            f"({len([k for k in ALL_KEYS if VIDEO_CATALOGUE[k]['type']=='single'])} single"
+            f" + {len(INSTAGRAM_PAIRS)} Instagram pairs)",
         "",
     ]
 
@@ -954,6 +816,7 @@ def write_similarity_report(pairs: list,
 
 def main():
     print(f"Device        : {DEVICE}")
+    print(f"SSAT device   : {SSAT_DEVICE}")
     print(f"SSAT weights  : {SSAT_WEIGHTS}")
     print(f"AdaFace ONNX  : {ADAFACE_ONNX}")
     print(f"\nVideo catalogue ({len(ALL_KEYS)} clips):")
@@ -962,7 +825,7 @@ def main():
         print(f"  [{key:15s}]  {entry['path']}")
     print()
 
-    # Validate all files exist before starting
+    # Validate files exist before any heavy work
     missing = []
     for key in ALL_KEYS:
         p = VIDEO_CATALOGUE[key]["path"]
@@ -978,8 +841,8 @@ def main():
         sys.exit(1)
 
     os.makedirs(OUTPUT_DIR, exist_ok=True)
-    write_worker_script()
 
+    # ── Load models ONCE ─────────────────────────────────────────────────
     print("\nLoading MTCNN ...")
     detector = MTCNN(
         keep_all=True,
@@ -992,63 +855,62 @@ def main():
     print("Loading AdaFace IR-18 ONNX ...")
     adaface_model = AdaFaceONNX(ADAFACE_ONNX)
 
-    # ------------------------------------------------------------------
-    # Processing order:
-    #   1. Single clips (V1–V7)  — no SSAT
-    #   2. For each Instagram pair:
-    #        a. no-makeup clip first  (produces SSAT reference)
-    #        b. makeup clip second    (consumes that reference)
-    # ------------------------------------------------------------------
+    # SSAT loaded once — this is the key optimisation.
+    # All 240 per-frame subprocess launches from the V9/V10 pipeline are
+    # replaced by a single model load here.
+    ssat_gan = load_ssat()
 
+    # ── Process all videos ───────────────────────────────────────────────
     embeddings = {}   # key -> {"vector": np.ndarray, "label": str}
 
-    # ── Step 1: single clips ──────────────────────────────────────────────
+    # Step 1: single clips — no SSAT
     for key in ["V1", "V2", "V3", "V4", "V5", "V6", "V7"]:
         entry = VIDEO_CATALOGUE[key]
         vec, _ = process_video(
-            video_path    = entry["path"],
-            key           = key,
-            entry         = entry,
-            detector      = detector,
-            adaface_model = adaface_model,
-            out_dir       = OUTPUT_DIR,
-            use_ssat      = False,   # SSAT trained for cosmetic makeup, skip here
+            video_path          = entry["path"],
+            key                 = key,
+            entry               = entry,
+            detector            = detector,
+            adaface_model       = adaface_model,
+            out_dir             = OUTPUT_DIR,
+            ssat_model_instance = None,   # skip SSAT for single clips
         )
         embeddings[key] = {"vector": vec, "label": entry["label"]}
 
-    # ── Step 2: Instagram makeup/nomakeup pairs ───────────────────────────
+    # Step 2: Instagram pairs — no-makeup first (produces ref), then makeup
     for base in INSTAGRAM_PAIRS:
         no_key = f"{base}_No_Makeup"
         mk_key = f"{base}_Makeup"
 
-        # 2a: no-makeup  (also produces the SSAT reference frame)
+        # 2a: no-makeup — produces ref_256 used as SSAT style reference
         no_entry = VIDEO_CATALOGUE[no_key]
-        vec_no, ref_256_path = process_video(
-            video_path    = no_entry["path"],
-            key           = no_key,
-            entry         = no_entry,
-            detector      = detector,
-            adaface_model = adaface_model,
-            out_dir       = OUTPUT_DIR,
-            use_ssat      = True,
+        vec_no, ref_256 = process_video(
+            video_path          = no_entry["path"],
+            key                 = no_key,
+            entry               = no_entry,
+            detector            = detector,
+            adaface_model       = adaface_model,
+            out_dir             = OUTPUT_DIR,
+            ssat_model_instance = ssat_gan,
+            ref_nomakeup_bgr    = None,   # self-reference for nomakeup clips
         )
         embeddings[no_key] = {"vector": vec_no, "label": no_entry["label"]}
 
-        # 2b: makeup  (uses the no-makeup reference from 2a)
+        # 2b: makeup — consumes ref_256 from 2a
         mk_entry = VIDEO_CATALOGUE[mk_key]
         vec_mk, _ = process_video(
-            video_path           = mk_entry["path"],
-            key                  = mk_key,
-            entry                = mk_entry,
-            detector             = detector,
-            adaface_model        = adaface_model,
-            out_dir              = OUTPUT_DIR,
-            ref_nomakeup_256_path= ref_256_path,
-            use_ssat             = True,
+            video_path          = mk_entry["path"],
+            key                 = mk_key,
+            entry               = mk_entry,
+            detector            = detector,
+            adaface_model       = adaface_model,
+            out_dir             = OUTPUT_DIR,
+            ssat_model_instance = ssat_gan,
+            ref_nomakeup_bgr    = ref_256,   # partner's reference
         )
         embeddings[mk_key] = {"vector": vec_mk, "label": mk_entry["label"]}
 
-    # ── Build pairs and write report ─────────────────────────────────────
+    # ── Build all pairs and write report ─────────────────────────────────
     pairs = build_comparison_pairs(embeddings)
     write_similarity_report(pairs, embeddings, OUTPUT_DIR)
 
